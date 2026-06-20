@@ -23,7 +23,8 @@ Os testes unitários e a avaliação dos *runs* já incluídos não acessam a in
 
 ## Instalação
 
-Extraia o ZIP, abra o PowerShell na pasta que contém este `README.md` e execute:
+Clone o repositório ou extraia o ZIP da entrega. Depois, abra o PowerShell na pasta que
+contém este `README.md` e execute:
 
 ```powershell
 python -m venv .venv
@@ -89,10 +90,30 @@ O comando sobrescreve de forma determinística:
 - `results/metrics_table.tex`;
 - `results/qualitative_candidates.txt`.
 
+## Diferenças entre o GitHub e o ZIP da entrega
+
+O repositório GitHub contém código, corpus final, consultas, julgamentos, *runs*, resultados
+e relatório. Para manter o repositório leve, estes arquivos são excluídos pelo `.gitignore`:
+
+- `artifacts/dense_embeddings.npy`;
+- `artifacts/index_manifest.json`;
+- `data/arxiv_raw.jsonl`;
+- `output/trabalho_final_ia.zip`.
+
+O ZIP submetido no AVA contém também os embeddings, o manifesto do índice e a coleta bruta.
+Por isso:
+
+- em um clone do GitHub, os testes e o recálculo das métricas funcionam imediatamente após
+  a instalação das dependências;
+- para executar a busca densa ou regenerar os *runs* a partir do GitHub, reconstrua primeiro
+  o índice com `python -m src.build_indices --force`;
+- o script `scripts/package_submission.ps1` deve ser usado no diretório completo da entrega,
+  que contém a coleta bruta e os artefatos densos.
+
 ## Reprodução completa dos experimentos
 
-O ZIP já contém o corpus, as consultas, os julgamentos, os embeddings e os *runs*. Para
-reconstruir o índice denso e gerar novamente todos os rankings, execute:
+O corpus final, as consultas, os julgamentos e os *runs* estão presentes tanto no GitHub
+quanto no ZIP. Para reconstruir o índice denso e gerar novamente todos os rankings, execute:
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.build_indices --force
@@ -178,11 +199,11 @@ Para normalizar novamente apenas os dados já presentes em `data/arxiv_raw.jsonl
 
 ```text
 .
-├── artifacts/              # embeddings e manifesto do índice
+├── artifacts/              # gerado localmente; também incluído no ZIP
 ├── config/project.json     # corpus, modelos, parâmetros e semente
-├── data/                   # coleta bruta, corpus final e manifesto
+├── data/                   # corpus e manifesto; coleta bruta somente no ZIP
 ├── eval/                   # consultas, pool, qrels e avaliador
-├── relatorio/              # fonte LaTeX do artigo
+├── relatorio/              # fonte LaTeX e PDF do artigo
 ├── results/                # métricas e candidatos para análise qualitativa
 ├── runs/                   # rankings no formato TREC
 ├── scripts/                # empacotamento e validação da entrega
@@ -191,9 +212,11 @@ Para normalizar novamente apenas os dados já presentes em `data/arxiv_raw.jsonl
 ├── CHECKLIST.md
 ├── LINKS.txt
 ├── README.md
-├── relatorio.pdf
 └── requirements.txt
 ```
+
+No ZIP da entrega existe ainda uma cópia de conveniência do relatório chamada
+`relatorio.pdf` na raiz. No GitHub, o PDF está em `relatorio/relatorio.pdf`.
 
 ## Parâmetros do experimento
 

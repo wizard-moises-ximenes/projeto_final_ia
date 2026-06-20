@@ -1,0 +1,89 @@
+{
+  "source": "arxiv",
+  "corpus_size": 1500,
+  "unique_ids": 1500,
+  "configured_year_from": 2018,
+  "fallback_year_from": 2015,
+  "year_to": 2026,
+  "years": {
+    "2018": 2,
+    "2019": 4,
+    "2020": 4,
+    "2021": 2,
+    "2022": 3,
+    "2023": 123,
+    "2024": 270,
+    "2025": 393,
+    "2026": 699
+  },
+  "top_categories": [
+    [
+      "cs.CV",
+      914
+    ],
+    [
+      "cs.AI",
+      694
+    ],
+    [
+      "cs.CL",
+      352
+    ],
+    [
+      "cs.LG",
+      349
+    ],
+    [
+      "cs.HC",
+      257
+    ],
+    [
+      "cs.CY",
+      174
+    ],
+    [
+      "cs.RO",
+      69
+    ],
+    [
+      "eess.IV",
+      56
+    ],
+    [
+      "cs.GR",
+      36
+    ],
+    [
+      "cs.MM",
+      31
+    ],
+    [
+      "cs.IR",
+      27
+    ],
+    [
+      "cs.SD",
+      18
+    ],
+    [
+      "eess.AS",
+      17
+    ],
+    [
+      "cs.ET",
+      15
+    ],
+    [
+      "stat.ML",
+      14
+    ]
+  ],
+  "query_families": {
+    "language_assistance": 490,
+    "learning_technology": 483,
+    "vision_interaction": 483,
+    "literacy_dyslexia": 28,
+    "educational_games": 16
+  },
+  "corpus_sha256": "9bfbbbd367329b0f1d6c69849a89df7901736f6df0c4b5f52f9a8dae7484400c"
+}

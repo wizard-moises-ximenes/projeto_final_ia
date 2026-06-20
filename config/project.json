@@ -1,0 +1,53 @@
+{
+  "project_name": "AlphaTrack IR",
+  "collection": {
+    "source": "arxiv",
+    "year_from": 2018,
+    "fallback_year_from": 2015,
+    "year_to": 2026,
+    "target_size": 1500,
+    "minimum_size": 1000,
+    "maximum_size": 5000,
+    "target_per_family": 650,
+    "page_size": 50,
+    "max_results_per_family": 4000,
+    "categories": ["cs.CV", "cs.HC", "cs.AI", "cs.CL", "cs.LG"],
+    "query_families": {
+      "literacy_dyslexia": {
+        "concepts": ["dyslexia", "reading disability", "phonological awareness", "early literacy"],
+        "technology": ["machine learning", "artificial intelligence", "computer vision", "assistive technology"]
+      },
+      "educational_games": {
+        "concepts": ["educational game", "serious game", "game-based learning"],
+        "technology": ["literacy", "reading", "children", "dyslexia"]
+      },
+      "vision_interaction": {
+        "concepts": ["augmented reality", "gesture recognition", "eye tracking", "computer vision", "object tracking"],
+        "technology": ["education", "literacy", "learning game", "child learning"]
+      },
+      "learning_technology": {
+        "concepts": ["education", "learning", "literacy", "reading"],
+        "technology": ["computer vision", "augmented reality", "eye tracking", "gesture recognition", "educational game", "assistive technology"]
+      },
+      "language_assistance": {
+        "concepts": ["literacy", "reading comprehension", "reading difficulty", "language learning"],
+        "technology": ["natural language processing", "deep learning", "machine learning", "artificial intelligence", "assistive technology"]
+      }
+    }
+  },
+  "retrieval": {
+    "text_fields": ["title", "abstract"],
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "dense_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_batch_size": 32,
+    "run_top_k": 100,
+    "rrf_k": 60
+  },
+  "evaluation": {
+    "pool_depth": 10,
+    "metric_k": 10,
+    "relevance_levels": [0, 1, 2],
+    "random_seed": 42
+  }
+}

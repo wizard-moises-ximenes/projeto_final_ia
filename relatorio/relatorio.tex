@@ -1,0 +1,244 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template}
+\usepackage{graphicx,url,booktabs}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+
+\sloppy
+
+\title{Construindo o ``R'' do RAG: Recuperação Híbrida de Artigos sobre Alfabetização, Dislexia e Visão Computacional}
+
+\author{Moisés Francisco Ximenes de Souza\inst{1}}
+
+\address{Faculdade de Computação -- Universidade Federal de Mato Grosso do Sul (UFMS)\\
+  Campo Grande -- MS -- Brasil\\
+  \email{moises\_x\_souza@ufms.br}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a scientific article retrieval system focused on literacy, dyslexia,
+educational games, and computer vision. The system compares BM25 with dense retrieval
+based on sentence embeddings and evaluates a hybrid Reciprocal Rank Fusion strategy. The
+experiments use 1,500 ArXiv papers, ten queries, and 163 graded relevance judgments. Dense
+retrieval achieved the best nDCG@10 (0.7371), while the hybrid system achieved the best MAP
+(0.7427), showing that lexical and semantic evidence are complementary.
+\end{abstract}
+
+\begin{resumo}
+Este trabalho apresenta um sistema de recuperação de artigos científicos sobre
+alfabetização, dislexia, jogos educacionais e visão computacional. O sistema compara BM25
+com recuperação densa baseada em embeddings e avalia uma estratégia híbrida por Reciprocal
+Rank Fusion. Os experimentos usam 1.500 artigos do ArXiv, dez consultas e 163 julgamentos
+graduados de relevância. O recuperador denso obteve o melhor nDCG@10 (0,7371), enquanto o
+sistema híbrido obteve o melhor MAP (0,7427), evidenciando a complementaridade entre
+evidências lexicais e semânticas.
+\end{resumo}
+
+\section{Introdução}
+
+O crescimento da literatura científica torna a descoberta de trabalhos relevantes uma
+etapa crítica da pesquisa. Este trabalho implementa o componente de recuperação, o ``R'',
+de um sistema RAG. O objetivo é recuperar artigos relacionados ao projeto AlphaTrack e
+comparar paradigmas esparso, denso e híbrido em uma coleção construída especificamente
+para este estudo.
+
+As contribuições são: (i) uma coleção temática construída a partir do ArXiv; (ii) dois
+recuperadores independentes, BM25 e KNN sobre embeddings; (iii) um ranking híbrido por
+Reciprocal Rank Fusion; e (iv) uma avaliação com consultas e julgamentos de relevância
+produzidos manualmente.
+
+\section{Trabalhos Relacionados}
+
+BM25 deriva do paradigma probabilístico de recuperação e combina frequência de termos,
+raridade no corpus e normalização por tamanho \cite{robertson2009bm25,manning2008ir}.
+Representações densas permitem aproximar textos semanticamente semelhantes mesmo sem
+coincidência lexical exata \cite{karpukhin2020dpr,cohan2020specter}. A combinação de
+evidências esparsas e densas pode reduzir as limitações de cada representação
+\cite{lin2021framework}. Sistemas RAG empregam essa etapa para selecionar contexto antes
+da geração \cite{lewis2020rag}.
+
+\section{Metodologia}
+
+\subsection{Escopo da coleção e relação com o projeto de pesquisa}
+
+A coleção foi definida a partir da relação entre alfabetização, dislexia, jogos
+educacionais, interação e visão computacional. A coleta utilizou cinco famílias de consultas
+no ArXiv, restritas às categorias de Computação mais relacionadas ao tema e à janela
+2018--2026. Registros sem título ou abstract foram removidos e os artigos foram deduplicados
+por identificador do ArXiv. O corpus final contém 1.500 documentos únicos. As categorias
+mais frequentes foram cs.CV (914 documentos), cs.AI (694), cs.CL (352), cs.LG (349) e
+cs.HC (257); um artigo pode pertencer a mais de uma categoria.
+
+\begin{table}[ht]
+\centering
+\caption{Distribuição temporal do corpus final.}
+\label{tab:anos}
+\begin{tabular}{lrrrrr}
+\toprule
+Ano & 2018--2022 & 2023 & 2024 & 2025 & 2026 \\
+\midrule
+Documentos & 15 & 123 & 270 & 393 & 699 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A concentração nos anos mais recentes decorre da ordenação da API por data de submissão.
+Ela favorece trabalhos atuais, mas reduz a cobertura histórica e será considerada uma
+limitação do estudo. Os critérios e as consultas de coleta foram armazenados em arquivo de
+configuração, enquanto um manifesto registra distribuição, tamanho e hash do corpus.
+
+\subsection{Pré-processamento}
+
+O texto de cada documento corresponde à concatenação de título e abstract. Para BM25,
+foram aplicados lowercase, tokenização por expressão regular, remoção de pontuação e de
+stopwords em inglês. Consultas e documentos usam o mesmo procedimento. Para o recuperador
+denso, preservou-se o texto original, removendo apenas espaços redundantes, pois o modelo
+pré-treinado utiliza a estrutura linguística do texto.
+
+\subsection{BM25}
+
+O baseline usa BM25 com $k_1=1{,}5$ e $b=0{,}75$. O primeiro parâmetro controla a
+saturação da frequência de termos e o segundo controla a normalização por tamanho. Esses
+valores correspondem a configurações usuais da literatura e serão discutidos em relação ao
+paradigma probabilístico estudado na disciplina.
+
+Para um termo $t$ e documento $d$, o score empregado segue a forma
+\[
+\mathrm{BM25}(d,q)=\sum_{t\in q}\mathrm{IDF}(t)
+\frac{f(t,d)(k_1+1)}{f(t,d)+k_1\left(1-b+b|d|/\mathrm{avgdl}\right)}.
+\]
+Assim como em modelos probabilísticos discutidos na disciplina, os termos contribuem de
+forma aproximadamente independente para a evidência de relevância.
+
+\subsection{Recuperação densa por vizinhos}
+
+Documentos e consultas foram codificados pelo modelo
+\texttt{all-MiniLM-L6-v2}. Os vetores foram normalizados e a similaridade foi calculada
+pelo produto interno, equivalente ao cosseno nesse caso. Os $K=100$ documentos com maior
+similaridade formam o run denso.
+
+Dados vetores normalizados $v_q$ e $v_d$, a similaridade é
+$\mathrm{sim}(q,d)=v_q\cdot v_d$. O procedimento corresponde ao KNN aplicado à recuperação:
+em vez de votar uma classe, os vizinhos mais próximos são devolvidos como ranking.
+
+\subsection{M5: ranking híbrido}
+
+O módulo M5 combina os rankings BM25 e denso por Reciprocal Rank Fusion. Para um
+documento $d$, o score é a soma de $1/(60+r_s(d))$ para cada sistema $s$ em que o documento
+aparece. A fusão por posições evita normalizar scores produzidos em escalas incompatíveis.
+
+\section{Avaliação Experimental}
+
+Foram definidas dez consultas representativas. O conjunto de julgamentos foi construído
+por pooling dos dez primeiros resultados dos três sistemas. Cada par consulta-documento foi
+classificado como 0 (não relevante), 1 (relevante) ou 2 (altamente relevante). Foram usadas
+P@10, R@10, MAP e nDCG@10. Como o qrels é raso e produzido por um único anotador, recall e
+MAP devem ser interpretados como estimativas relativas ao pool conhecido.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Consultas do conjunto de avaliação.}
+\label{tab:queries}
+\begin{tabular}{lp{0.82\linewidth}}
+\toprule
+ID & Consulta \\
+\midrule
+q1 & computer vision methods for automatic dyslexia screening in children \\
+q2 & eye tracking for detecting reading difficulties and dyslexia \\
+q3 & educational games for phonological awareness and early literacy \\
+q4 & serious games for reading intervention in children with dyslexia \\
+q5 & augmented reality applications for literacy learning \\
+q6 & handwriting recognition and computer vision for early literacy assessment \\
+q7 & gesture and object tracking for tangible educational games \\
+q8 & machine learning methods for dyslexia diagnosis from behavioral data \\
+q9 & mobile assistive technologies for children with reading disabilities \\
+q10 & multimodal learning analytics for literacy education \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O pool reuniu 163 pares consulta-documento após a remoção de duplicatas entre os top-10.
+Documentos não julgados foram tratados como não relevantes, conforme a prática adotada pelo
+script de avaliação fornecido. A AP considera qualquer grau maior que zero como relevante,
+enquanto nDCG preserva os ganhos graduados 0, 1 e 2.
+
+\section{Resultados e Discussão}
+
+\begin{table}[ht]
+\centering
+\caption{Desempenho médio dos sistemas.}
+\label{tab:resultados}
+\IfFileExists{../results/metrics_table.tex}{%
+  \input{../results/metrics_table.tex}
+}{%
+\begin{tabular}{lrrrr}
+\toprule
+Sistema & P@10 & R@10 & MAP & nDCG@10 \\
+\midrule
+BM25 & -- & -- & -- & -- \\
+Denso & -- & -- & -- & -- \\
+Híbrido RRF & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+O recuperador denso apresentou os melhores valores de P@10 (0,7600), R@10 (0,6448) e
+nDCG@10 (0,7371). O híbrido ficou próximo nessas métricas e alcançou o maior MAP (0,7427),
+contra 0,7003 do denso e 0,6133 do BM25. Portanto, os embeddings foram mais eficazes no topo
+do ranking, enquanto a fusão organizou melhor os documentos relevantes ao longo das cem
+posições avaliadas. O módulo M5 melhorou o MAP em 0,1294 sobre o BM25 e em 0,0424 sobre o
+denso, mas não superou o denso em nDCG@10.
+
+As maiores diferenças entre BM25 e denso ocorreram em q3 e q4. Em q3, sobre jogos
+educacionais para consciência fonológica, o denso atingiu nDCG@10 de 0,8543, contra 0,3068
+do BM25. O BM25 colocou no topo artigos sobre auditoria de IA e conscientização sobre câncer
+por coincidirem com termos genéricos de jogos e educação. O denso recuperou no topo um jogo
+de realidade virtual sobre dislexia fonológica e uma revisão de jogos inteligentes para
+ortografia. O híbrido alcançou 0,6817, reduzindo parte dos falsos positivos lexicais.
+
+Em q4, sobre jogos sérios para intervenção de leitura em crianças com dislexia, o denso
+obteve 0,9136 e o BM25 0,4225. O BM25 priorizou inicialmente trabalhos sobre jogos para TDAH
+e reabilitação física, que compartilham a expressão \emph{serious games}, mas não o domínio
+da consulta. O denso aproximou artigos sobre dislexia, tecnologias assistivas e testes
+gamificados, resultando em um topo mais relevante. O híbrido atingiu 0,7216.
+
+O BM25 ainda foi competitivo em consultas com termos técnicos exatos. Em q2, sobre
+\emph{eye tracking} e dislexia, obteve nDCG@10 igual a 1,0000, acima dos sistemas denso e
+híbrido. Em q7, sobre rastreamento e jogos educacionais tangíveis, também superou o denso.
+Esses casos mostram que a correspondência lexical continua útil quando a terminologia da
+consulta aparece explicitamente nos documentos.
+
+\subsection{Ameaças à validade}
+
+O conjunto de avaliação usa pooling raso e um único anotador, portanto pode omitir artigos
+relevantes que nenhum sistema recuperou. A coleção contém apenas metadados do ArXiv e é
+concentrada em trabalhos recentes. Além disso, o MiniLM é um modelo geral, não treinado
+especificamente para artigos científicos. Essas limitações impedem generalizações amplas,
+mas mantêm a comparação interna reproduzível entre os três sistemas.
+
+\section{Conclusão}
+
+O projeto implementou um pipeline reproduzível de recuperação científica e conectou BM25,
+KNN e fusão de rankings aos tópicos estudados na disciplina. Os resultados indicam que a
+representação densa é mais eficaz no topo para consultas semanticamente específicas, enquanto
+o híbrido oferece o melhor desempenho médio ao longo do ranking. Como próximos passos,
+pretende-se ampliar a diversidade temporal e de fontes, empregar embeddings treinados para
+literatura científica e obter julgamentos de múltiplos anotadores. O vídeo está disponível em
+\footnote{\url{https://drive.google.com/file/d/1fz9D2cdyjIiFYB1l2FITJr13J0CpTpMy/view?usp=sharing}}.
+
+\section*{Declaração de Uso de IA Generativa}
+
+Foi utilizada IA generativa como apoio técnico ao desenvolvimento do projeto. O escopo da
+coleção, os julgamentos de relevância, a interpretação dos resultados e a apresentação final
+são de responsabilidade do autor.
+
+\bibliographystyle{sbc}
+\bibliography{references}
+
+\end{document}

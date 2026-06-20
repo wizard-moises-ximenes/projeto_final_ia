@@ -1,0 +1,3 @@
+Queries sugeridas para analise qualitativa (maior diferenca BM25 x denso):
+q3: diferenca=0.5475; {'bm25': 0.30683465298638835, 'dense': 0.8543023045189829, 'hybrid_rrf': 0.6817224449860309}
+q4: diferenca=0.4912; {'bm25': 0.42248820236673035, 'dense': 0.9136392882909781, 'hybrid_rrf': 0.7216125410367433}
